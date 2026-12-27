@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>NAP GUARD</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">NAP <span>GUARD</span></div>
+      <div class="status" id="status">STANDBY</div>
+    </header>
+
+    <section id="home" class="screen active">
+      <div class="eyebrow">SLEEP DEFENSE SYSTEM</div>
+      <h1 class="hero-title">休息を、<br>確実な起床へ。</h1>
+      <div class="clock" id="homeClock">00:00</div>
+      <p class="muted center">昼寝時間を設定</p>
+      <div class="time-inputs">
+        <label><input id="minutes" type="number" min="0" max="720" value="30" inputmode="numeric"><span>分</span></label>
+        <label><input id="seconds" type="number" min="0" max="59" value="0" inputmode="numeric"><span>秒</span></label>
+      </div>
+      <button class="primary" id="prepareBtn">昼寝を開始する</button>
+      <div class="sub-actions">
+        <button class="text-btn" id="historyBtn">記録・統計</button>
+      </div>
+      <p class="tiny">画面を開いたまま使うと、より安定して動作します。</p>
+    </section>
+
+    <section id="confirm" class="screen">
+      <div class="eyebrow">CONFIRM</div>
+      <h2>昼寝を開始しますか？</h2>
+      <div class="big-time" id="confirmDuration">30:00</div>
+      <p class="muted center">時間になったら起床ミッションが始まります。</p>
+      <button class="primary" id="startBtn">開始する</button>
+      <button class="secondary" id="backBtn">戻る</button>
+    </section>
+
+    <section id="nap" class="screen">
+      <div class="eyebrow">NAP MODE</div>
+      <div class="digital" id="remaining">30:00</div>
+      <div class="muted center">REMAINING</div>
+      <div class="current-clock" id="currentClock">--:--:--</div>
+      <button class="secondary cancel" id="cancelBtn">昼寝を中止する</button>
+    </section>
+
+    <section id="challenge" class="screen">
+      <div class="eyebrow" id="challengeEyebrow">WAKE-UP MISSION</div>
+      <div class="progress" id="progress">QUESTION 1 / 3</div>
+      <h2 id="challengeTitle">計算問題</h2>
+      <div class="problem" id="problem">24 × 7 = ?</div>
+      <form id="answerForm">
+        <input id="answer" class="answer" type="number" inputmode="numeric" autocomplete="off" placeholder="答えを入力">
+        <button class="primary" type="submit">回答する</button>
+      </form>
+      <p class="feedback" id="feedback"></p>
+      <p class="tiny">操作が10秒止まると、アラーム音が強くなります。</p>
+    </section>
+
+    <section id="textChallenge" class="screen">
+      <div class="eyebrow">FINAL CHECK</div>
+      <h2>表示された文字を入力</h2>
+      <div class="code-word" id="codeWord">N7K4</div>
+      <input id="codeAnswer" class="answer" autocomplete="off" placeholder="文字を入力">
+      <button class="primary" id="codeSubmit">確認する</button>
+      <p class="feedback" id="codeFeedback"></p>
+    </section>
+
+    <section id="hold" class="screen">
+      <div class="eyebrow">WAKE CONFIRMATION</div>
+      <h2>起きていますか？</h2>
+      <p class="muted center">ボタンを長押しして起床チェックへ。</p>
+      <button class="primary hold-btn" id="holdBtn">長押しして確認</button>
+    </section>
+
+    <section id="monitor" class="screen">
+      <div class="eyebrow">STAY AWAKE</div>
+      <h2>起床確認モード</h2>
+      <div class="monitor-ring"><span id="nextAlert">--:--</span></div>
+      <p class="muted center">次のランダムチェックまで</p>
+      <p class="tiny center">3〜5分ごとに通知音が鳴ります。2秒以内にSTOPを押してください。</p>
+    </section>
+
+    <section id="alert" class="screen alert-screen">
+      <div class="eyebrow">WAKE CHECK</div>
+      <div class="countdown" id="countdown">2.00</div>
+      <div class="muted center">PRESS WITHIN 2 SECONDS</div>
+      <button class="stop-button" id="stopAlert">STOP</button>
+    </section>
+
+    <section id="history" class="screen">
+      <div class="eyebrow">YOUR RECORD</div>
+      <h2>記録・統計</h2>
+      <div class="stats">
+        <div><span class="muted">昼寝合計</span><strong id="totalNap">0分</strong></div>
+        <div><span class="muted">起床成功率</span><strong id="successRate">--%</strong></div>
+        <div><span class="muted">記録回数</span><strong id="recordCount">0回</strong></div>
+      </div>
+      <div id="historyList" class="history-list"></div>
+      <button class="secondary" id="historyBack">戻る</button>
+    </section>
+
+    <footer class="footer">
+      <span>NAP GUARD</span>
+      <button id="resetBtn" class="reset-btn" title="長押しで設定・履歴をリセット">RESET</button>
+    </footer>
+  </main>
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
