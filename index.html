@@ -4,11 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="A focused nap timer with wake-up challenges.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="NAP GUARD">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -453,66 +451,10 @@
       z-index: 99;
     }
     .toast.show { opacity: 1; }
-
-    /* Starry midnight theme */
-    .app { isolation: isolate; overflow: hidden; }
-    .sky-decor {
-      position: absolute; inset: 0; z-index: 0; pointer-events: none;
-      overflow: hidden; opacity: .92;
-    }
-    .sky-stars {
-      position: absolute; inset: 0;
-      background-image:
-        radial-gradient(1px 1px at 8% 9%, rgba(255,255,255,.95) 99%, transparent),
-        radial-gradient(1.5px 1.5px at 82% 15%, rgba(255,255,255,.9) 99%, transparent),
-        radial-gradient(1px 1px at 23% 28%, rgba(255,255,255,.72) 99%, transparent),
-        radial-gradient(1px 1px at 91% 39%, rgba(255,255,255,.8) 99%, transparent),
-        radial-gradient(1.5px 1.5px at 12% 57%, rgba(255,255,255,.72) 99%, transparent),
-        radial-gradient(1px 1px at 72% 68%, rgba(255,255,255,.8) 99%, transparent),
-        radial-gradient(1px 1px at 38% 82%, rgba(255,255,255,.75) 99%, transparent),
-        radial-gradient(1.5px 1.5px at 95% 91%, rgba(255,255,255,.7) 99%, transparent);
-      animation: starTwinkle 5s ease-in-out infinite alternate;
-    }
-    .sky-stars::before, .sky-stars::after {
-      content: ""; position: absolute; inset: 0;
-      background-image:
-        radial-gradient(1px 1px at 17% 18%, #fff 99%, transparent),
-        radial-gradient(1px 1px at 57% 11%, #fff 99%, transparent),
-        radial-gradient(1px 1px at 88% 27%, #fff 99%, transparent),
-        radial-gradient(1px 1px at 46% 43%, #fff 99%, transparent),
-        radial-gradient(1px 1px at 6% 76%, #fff 99%, transparent),
-        radial-gradient(1px 1px at 79% 84%, #fff 99%, transparent);
-      opacity: .38; animation: starTwinkle 3.8s ease-in-out infinite alternate-reverse;
-    }
-    .sky-stars::after { transform: translateY(8px); opacity: .22; animation-duration: 6s; }
-    .moon {
-      position: absolute; top: 86px; right: 26px; width: 58px; height: 58px;
-      border-radius: 50%; background: #fff;
-      box-shadow: 0 0 14px rgba(255,255,255,.72), 0 0 36px rgba(255,255,255,.22);
-      opacity: .88;
-    }
-    .moon::after {
-      content: ""; position: absolute; width: 54px; height: 54px;
-      left: 17px; top: -8px; border-radius: 50%; background: #000;
-    }
-    .app > :not(.sky-decor) { position: relative; z-index: 1; }
-    .top { position: relative; }
-    .status-pill { box-shadow: 0 0 14px rgba(255,255,255,.07); }
-    .input-box input, .answer, .code-word, .stats div {
-      box-shadow: inset 0 0 18px rgba(255,255,255,.025), 0 0 16px rgba(255,255,255,.035);
-    }
-    .secondary { box-shadow: inset 0 0 12px rgba(255,255,255,.025); }
-    .footer { text-shadow: 0 0 10px rgba(255,255,255,.12); }
-    @keyframes starTwinkle { from { opacity: .48; } to { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) {
-      .sky-stars, .sky-stars::before, .sky-stars::after { animation: none; }
-    }
-
   </style>
 </head>
 <body>
   <main class="app">
-    <div class="sky-decor" aria-hidden="true"><div class="sky-stars"></div><div class="moon"></div></div>
     <header class="top">
       <div class="brand">NAP <span>GUARD</span> v2</div>
       <div class="status-pill" id="statusPill">STANDBY</div>
@@ -646,6 +588,7 @@
     let mode = "home";
     let napStarted = 0, napEnd = 0, napDuration = 0;
     let currentCycle = 0, questionIndex = 0, questions = [];
+    let reactionTimes = []; // milliseconds; null means the 1-second limit was missed
     let code = "";
     let alarmLevel = 0; // 0..4 (LV1..LV5)
     let napTimer = null, escalationTimer = null, monitorTimeout = null, alertInterval = null, alertStart = 0;
@@ -911,6 +854,7 @@
       napStarted = Date.now();
       napEnd = napStarted + ms;
       currentCycle = 0;
+      reactionTimes = [];
       mode = "nap";
       show("nap");
       setStatus("NAPPING");
@@ -1009,6 +953,7 @@
 
     function alertMissed() {
       if (mode !== "alert") return;
+      reactionTimes.push(null); // 1秒以内に押せなかった
       clearAllTimers();
       currentCycle++;
       beginMathChallenge(false);
@@ -1016,10 +961,12 @@
 
     function alertSuccess() {
       if (mode !== "alert") return;
-      if (performance.now() - alertStart > 1000) {
+      const reactionMs = Math.max(0, performance.now() - alertStart);
+      if (reactionMs > 1000) {
         alertMissed();
         return;
       }
+      reactionTimes.push(Math.round(reactionMs));
       completeSession();
     }
 
@@ -1034,6 +981,7 @@
         actual: Math.max(0, ended - napStarted),
         success: true,
         cycles: currentCycle,
+        reactionTimes: reactionTimes.slice(),
         stamp: new Date(napStarted).toLocaleString("ja-JP")
       });
       saveData();
@@ -1052,7 +1000,15 @@
       $("statRate").textContent = h.length ? Math.round((ok / h.length) * 100) + "%" : "--%";
       $("statCount").textContent = String(h.length);
       $("historyList").innerHTML = h.length
-        ? h.map(x => `<div class="history-item"><span>${escapeHtml(x.stamp || "")}</span><span>${fmtMMSS(x.duration || 0)} / ${x.success ? "OK" : "FAIL"}</span></div>`).join("")
+        ? h.map(x => {
+            const times = Array.isArray(x.reactionTimes) ? x.reactionTimes : [];
+            const passed = times.filter(v => Number.isFinite(v));
+            const average = passed.length ? (passed.reduce((a, b) => a + b, 0) / passed.length / 1000).toFixed(2) + "秒" : "—";
+            const detail = times.length
+              ? times.map(v => Number.isFinite(v) ? (v / 1000).toFixed(2) + "秒" : "失敗").join(" / ")
+              : "反応時間の記録なし（更新前の記録）";
+            return `<div class="history-item"><span>${escapeHtml(x.stamp || "")}</span><span>${fmtMMSS(x.duration || 0)} / ${x.success ? "OK" : "FAIL"}</span><span>反応時間：${detail}</span><span>平均：${average}</span></div>`;
+          }).join("")
         : `<div class="feedback" style="margin-top:24px;">NO RECORDS YET</div>`;
     }
     function escapeHtml(s) {
@@ -1150,15 +1106,13 @@
       bind();
     }
   })();
-
-  // PWA: register the service worker on HTTPS (GitHub Pages is supported).
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(err => {
-        console.warn("NAP GUARD: service worker registration failed", err);
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
-    });
-  }
+    }
   </script>
 </body>
 </html>
